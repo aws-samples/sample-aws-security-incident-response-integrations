@@ -369,6 +369,17 @@ def process_jira_event(jira_issue: dict, event_source: str) -> None:
     database_service = DatabaseService()
     incident_service = IncidentService()
 
+    # Guard against duplicate cases: if this Jira issue is already mapped to a
+    # Security IR case (e.g. the issue was created by the integration from that
+    # case), do not create another case.
+    if jira_event_type == "IssueCreated" and database_service.get_incident_id_from_dynamodb(
+        jira_issue_key, event_source=event_source
+    ):
+        logger.info(
+            f"Jira issue {jira_issue_key} is already mapped to a Security IR case; skipping case creation"
+        )
+        return
+
     # create incident in Security IR via API
     security_ir_case_id = "0"
     if jira_event_type == "IssueCreated":

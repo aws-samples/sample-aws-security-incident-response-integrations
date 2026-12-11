@@ -17,6 +17,7 @@ This document provides an overview of the AWS Security Incident Response Jira in
       --url URL      Jira URL
       --token TOKEN  Jira API token
       --project-key  Jira Project key
+      --issue-type   Jira issue type to create (default: Task)
       --log-level    info,debug,error: Log level for Lambda functions
 2. Deploy the integration with a single command
 
@@ -26,6 +27,7 @@ This document provides an overview of the AWS Security Incident Response Jira in
       --url <your-jira-url> \
       --token <your-jira-api-token> \
       --project-key <your-jira-project-key> \
+      --issue-type "<your-jira-issue-type>" \
       --log-level {info, debug, error}
 
 The Jira integration stack requires the following parameters during deployment:
@@ -36,6 +38,7 @@ The Jira integration stack requires the following parameters during deployment:
 | `jiraUrl` | The URL of your Jira instance | String | Yes | `https://your-company.atlassian.net` |
 | `jiraToken` | The API token for Jira API access | String | Yes | `********` |
 | `jiraProjectKey` | The key of the Jira project where issues will be created | String | Yes | `SEC` |
+| `jiraIssueType` | The issue type used for created issues. Must exactly match an issue type in the project (Jira Service Management projects usually don't have `Task`). List valid types at `https://<your-domain>.atlassian.net/rest/api/2/issue/createmeta/<PROJECT_KEY>/issuetypes` | String | No | `Task` (default) |
 | `logLevel` | The log level for Lambda functions | String | No | `info`, `debug`, or `error` (default) |
 
 See the section below for instructions on how to obtain your Jira email, URL, and API token.
