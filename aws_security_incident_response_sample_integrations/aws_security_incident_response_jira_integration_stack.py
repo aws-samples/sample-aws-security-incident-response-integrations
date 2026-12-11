@@ -92,6 +92,14 @@ class AwsSecurityIncidentResponseJiraIntegrationStack(Stack):
             description="The key of the Jira Project.",
         )
 
+        jira_issue_type_param = CfnParameter(
+            self,
+            "jiraIssueType",
+            type="String",
+            default=JIRA_ISSUE_TYPE,
+            description="The Jira issue type to create for Security Incident Response cases. Must exactly match an issue type available in the Jira project (e.g. 'Task', or a service desk type such as 'Report a Infrastructure incident').",
+        )
+
         # Create SSM parameters
         jira_token_ssm_param = aws_ssm.StringParameter(
             self,
@@ -345,7 +353,7 @@ class AwsSecurityIncidentResponseJiraIntegrationStack(Stack):
                 "INCIDENTS_TABLE_NAME": table.table_name,
                 "JIRA_TOKEN_PARAM": jira_token_ssm_param.parameter_name,
                 "JIRA_PROJECT_KEY": "/SecurityIncidentResponse/jiraProjectKey",
-                "JIRA_ISSUE_TYPE": JIRA_ISSUE_TYPE,
+                "JIRA_ISSUE_TYPE": jira_issue_type_param.value_as_string,
                 "EVENT_SOURCE": SECURITY_IR_EVENT_SOURCE,
                 "LOG_LEVEL": log_level_param.value_as_string,
             },

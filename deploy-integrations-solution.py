@@ -72,6 +72,13 @@ def deploy_jira(args):
             "--parameters",
             f"AwsSecurityIncidentResponseJiraIntegrationStack:jiraProjectKey={args.project_key}",
         ]
+        if args.issue_type:
+            cmd.extend(
+                [
+                    "--parameters",
+                    f"AwsSecurityIncidentResponseJiraIntegrationStack:jiraIssueType={args.issue_type}",
+                ]
+            )
         print("\n🔄 Deploying Jira integration...\n")
         # Using subprocess with a list of arguments is safe from shell injection
         result = subprocess.run(cmd, check=True)  # nosec B603
@@ -252,6 +259,10 @@ def main():
     jira_parser.add_argument("--url", required=True, help="Jira URL")
     jira_parser.add_argument("--token", required=True, help="Jira API token")
     jira_parser.add_argument("--project-key", required=True, help="Jira Project key")
+    jira_parser.add_argument(
+        "--issue-type",
+        help="Jira issue type to create (default: Task). Must exactly match an issue type in the project",
+    )
     jira_parser.add_argument(
         "--log-level",
         choices=["info", "debug", "error"],
