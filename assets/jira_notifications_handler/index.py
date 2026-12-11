@@ -301,6 +301,29 @@ class DatabaseService:
             logger.error(f"Jira issue for {jira_issue_id} not found in database")
             return []
 
+    def update_issue_details(
+        self, pk: str, jira_issue_details: Dict[str, Any]
+    ) -> bool:
+        """Store Jira issue details on an existing database entry.
+
+        Args:
+            pk (str): Partition key of the existing entry (e.g. Case#<id>)
+            jira_issue_details (Dict[str, Any]): The Jira issue details
+
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        try:
+            self.table.update_item(
+                Key={"PK": pk, "SK": "latest"},
+                UpdateExpression="set jiraIssueDetails = :j",
+                ExpressionAttributeValues={":j": json.dumps(jira_issue_details)},
+            )
+            return True
+        except Exception as e:
+            logger.error(f"Error updating Jira issue details for {pk}: {str(e)}")
+            return False
+
     def add_issue_details(
         self, jira_issue_id: str, jira_issue_details: Dict[str, Any]
     ) -> bool:
@@ -530,8 +553,24 @@ class SNSMessageProcessorService:
                 )
                 return False
 
-            # Get Jira issue details from database
-            jira_issue_details_ddb = self.db_service.get_issue_details(jira_issue_id)
+            # Look up the Jira issue in the database
+            jira_issue_items = self.db_service.get_issue_by_id(jira_issue_id)
+            jira_issue_details_ddb = (
+                jira_issue_items[0].get("jiraIssueDetails") if jira_issue_items else None
+            )
+
+            # Issue is already mapped (e.g. it was created by the integration from a
+            # Security IR case) but its details have not been stored yet. Store the
+            # current details instead of treating it as a new issue, which would
+            # create a duplicate Security IR case.
+            if jira_issue_items and not jira_issue_details_ddb:
+                logger.info(
+                    f"Jira issue {jira_issue_id} is already mapped in database without details; storing details"
+                )
+                self.db_service.update_issue_details(
+                    jira_issue_items[0]["PK"], jira_issue_details
+                )
+                return True
 
             # If issue not found in database, publish created event and update the database
             if not jira_issue_details_ddb:

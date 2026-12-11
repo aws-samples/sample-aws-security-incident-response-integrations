@@ -396,6 +396,14 @@ class IncidentService:
 
         jira_issue_id = jira_issue.key
 
+        # Record the IR case <-> Jira issue mapping (and initial issue details)
+        # immediately, before any further changes to the issue. Jira Automation
+        # fires on issue creation/field changes, and the Jira notifications
+        # handler treats any issue it cannot find in the database as a new issue,
+        # which would create a duplicate Security IR case (and loop).
+        self.db_service.update_mapping(ir_case_id, jira_issue_id)
+        self.db_service.update_issue_details(ir_case_id, jira_issue_id, jira_issue)
+
         # Add all comments
         for comment in comments:
             self.jira_client.add_comment(jira_issue_id, comment)
@@ -403,8 +411,6 @@ class IncidentService:
         # Update status as needed
         if jira_status:
             self.jira_client.update_status(jira_issue_id, jira_status, status_comment)
-
-        self.db_service.update_mapping(ir_case_id, jira_issue_id)
 
         # Handle watchers if present
         if "watchers" in ir_case_detail and ir_case_detail["watchers"]:
